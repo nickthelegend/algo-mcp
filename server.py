@@ -46,14 +46,21 @@ def submit_txn(signed_txn):
 
 @mcp.tool()
 def create_asset(private_key: str, asset_name: str, unit_name: str, total: int, decimals: int, url: str = None):
-    priv, sender = get_account(private_key)
-    sp = algod_client.suggested_params()
-    txn = AssetConfigTxn(sender=sender, sp=sp, total=total, default_frozen=False,
-                         unit_name=unit_name, asset_name=asset_name,
-                         manager=sender, reserve=sender, freeze=sender, clawback=sender,
-                         url=url, decimals=decimals)
-    signed = txn.sign(priv)
-    return submit_txn(signed)
+    try:
+        logging.info(f"Creating asset: {asset_name}")
+        priv, sender = get_account(private_key)
+        sp = algod_client.suggested_params()
+        txn = AssetConfigTxn(sender=sender, sp=sp, total=total, default_frozen=False,
+                             unit_name=unit_name, asset_name=asset_name,
+                             manager=sender, reserve=sender, freeze=sender, clawback=sender,
+                             url=url, decimals=decimals)
+        signed = txn.sign(priv)
+        txid = algod_client.send_transaction(signed)
+        logging.info(f"Asset creation sent: {txid}")
+        return {"txid": txid, "status": "sent"}
+    except Exception as e:
+        logging.error(f"Asset creation failed: {e}")
+        return {"error": str(e)}
 
 
 @mcp.tool()
@@ -113,40 +120,68 @@ def payment(private_key: str, receiver: str, amount: int):
 
 @mcp.tool()
 def asset_transfer(private_key: str, receiver: str, asset_id: int, amount: int):
-    priv, sender = get_account(private_key)
-    sp = algod_client.suggested_params()
-    txn = AssetTransferTxn(sender=sender, sp=sp, receiver=receiver, amt=amount, index=asset_id)
-    signed = txn.sign(priv)
-    return submit_txn(signed)
+    try:
+        logging.info(f"Transferring asset {asset_id}: amount={amount}")
+        priv, sender = get_account(private_key)
+        sp = algod_client.suggested_params()
+        txn = AssetTransferTxn(sender=sender, sp=sp, receiver=receiver, amt=amount, index=asset_id)
+        signed = txn.sign(priv)
+        txid = algod_client.send_transaction(signed)
+        logging.info(f"Asset transfer sent: {txid}")
+        return {"txid": txid, "status": "sent"}
+    except Exception as e:
+        logging.error(f"Asset transfer failed: {e}")
+        return {"error": str(e)}
 
 
 @mcp.tool()
 def opt_in_asset(private_key: str, asset_id: int):
-    priv, sender = get_account(private_key)
-    sp = algod_client.suggested_params()
-    txn = AssetOptInTxn(sender=sender, sp=sp, index=asset_id)
-    signed = txn.sign(priv)
-    return submit_txn(signed)
+    try:
+        logging.info(f"Opting in to asset: {asset_id}")
+        priv, sender = get_account(private_key)
+        sp = algod_client.suggested_params()
+        txn = AssetOptInTxn(sender=sender, sp=sp, index=asset_id)
+        signed = txn.sign(priv)
+        txid = algod_client.send_transaction(signed)
+        logging.info(f"Asset opt-in sent: {txid}")
+        return {"txid": txid, "status": "sent"}
+    except Exception as e:
+        logging.error(f"Asset opt-in failed: {e}")
+        return {"error": str(e)}
 
 
 @mcp.tool()
 def asset_opt_out(private_key: str, asset_id: int, receiver: str):
-    priv, sender = get_account(private_key)
-    sp = algod_client.suggested_params()
-    txn = AssetCloseOutTxn(sender=sender, sp=sp, receiver=receiver, index=asset_id)
-    signed = txn.sign(priv)
-    return submit_txn(signed)
+    try:
+        logging.info(f"Opting out of asset: {asset_id}")
+        priv, sender = get_account(private_key)
+        sp = algod_client.suggested_params()
+        txn = AssetCloseOutTxn(sender=sender, sp=sp, receiver=receiver, index=asset_id)
+        signed = txn.sign(priv)
+        txid = algod_client.send_transaction(signed)
+        logging.info(f"Asset opt-out sent: {txid}")
+        return {"txid": txid, "status": "sent"}
+    except Exception as e:
+        logging.error(f"Asset opt-out failed: {e}")
+        return {"error": str(e)}
 
 
 @mcp.tool()
 def call_app(private_key: str, app_id: int, on_complete: str = "NoOp", app_args: Optional[List[str]] = None):
-    priv, sender = get_account(private_key)
-    sp = algod_client.suggested_params()
-    on_complete_enum = getattr(OnComplete, f"{on_complete}OC", OnComplete.NoOpOC)
-    txn = ApplicationCallTxn(sender=sender, sp=sp, index=app_id, on_complete=on_complete_enum,
-                             app_args=[s.encode() for s in app_args] if app_args else None)
-    signed = txn.sign(priv)
-    return submit_txn(signed)
+    try:
+        logging.info(f"Calling app: {app_id}")
+        priv, sender = get_account(private_key)
+        sp = algod_client.suggested_params()
+        on_complete_enum = getattr(OnComplete, f"{on_complete}OC", OnComplete.NoOpOC)
+        txn = ApplicationCallTxn(sender=sender, sp=sp, index=app_id, on_complete=on_complete_enum,
+                                 app_args=[s.encode() for s in app_args] if app_args else None)
+        signed = txn.sign(priv)
+        txid = algod_client.send_transaction(signed)
+        logging.info(f"App call sent: {txid}")
+        return {"txid": txid, "status": "sent"}
+    except Exception as e:
+        logging.error(f"App call failed: {e}")
+        return {"error": str(e)}
 
 
 # ----------------- Run MCP -----------------
