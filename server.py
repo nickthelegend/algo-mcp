@@ -12,7 +12,7 @@ from algosdk.v2client import algod
 logging.basicConfig(level=logging.DEBUG)
 
 # ----------------- MCP Server -----------------
-mcp = FastMCP("jntu-mcp")
+mcp = FastMCP("algo-mcp")
 
 algod_token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 algod_address = 'https://testnet-api.algonode.cloud:443'
