@@ -202,6 +202,26 @@ The server provides several resources for querying blockchain data:
 ### Network Status Resource
 `algorand://network/status` - Get current network status and round information
 
+### NFD Resource
+`algorand://nfd/{name}` - Get NFD (Name Service) information for a domain name
+
+**Example:** `algorand://nfd/nivesh` or `algorand://nfd/nivesh.algo`
+
+**Returns:**
+- `name` - Full NFD name (e.g., "nivesh.algo")
+- `owner` - Current owner address
+- `wallet_account` - Main wallet address associated with the NFD
+- `nfd_account` - NFD registry account
+- `deposit_account` - Deposit account
+- `app_id` - Application ID
+- `asa_id` - Asset ID
+- `state` - Current state (owned, available, etc.)
+- `expired` - Whether the NFD is expired
+- `time_expires` - Expiration timestamp
+- `category` - NFD category
+- `avatar` - Avatar URL if set
+- `properties` - Additional properties and metadata
+
 ## Logging
 
 The server includes detailed logging for debugging:

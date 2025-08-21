@@ -10,6 +10,7 @@ from algosdk.v2client.algod import AlgodClient
 from typing import List, Optional
 import os
 import logging
+import requests
 from algosdk.v2client import algod
 logging.basicConfig(level=logging.DEBUG)
 
@@ -349,6 +350,59 @@ def get_network_status():
             "catchup_time": status.get('catchup-time')
         }
     except Exception as e:
+        return {"error": str(e)}
+
+@mcp.resource("algorand://nfd/{name}")
+def get_nfd_resource(name: str):
+    """Get NFD (Name Service) information resource"""
+    try:
+        logging.info(f"Fetching NFD info for: {name}")
+        
+        # Remove .algo suffix if present for API call
+        search_name = name.replace('.algo', '')
+        
+        response = requests.get(
+            f"https://api.nf.domains/nfd/v2/search?name={search_name}",
+            headers={
+                "accept": "*/*",
+                "cache-control": "no-cache"
+            },
+            timeout=10
+        )
+        
+        if response.status_code != 200:
+            return {"error": f"NFD API error: {response.status_code}"}
+        
+        data = response.json()
+        
+        if data.get('total', 0) == 0:
+            return {"error": "NFD not found"}
+        
+        nfd = data['nfds'][0]  # Get first result
+        
+        return {
+            "name": nfd.get('name', ''),
+            "owner": nfd.get('owner', ''),
+            "nfd_account": nfd.get('nfdAccount', ''),
+            "deposit_account": nfd.get('depositAccount', ''),
+            "wallet_account": nfd.get('caAlgo', [None])[0],  # Main wallet account
+            "app_id": nfd.get('appID'),
+            "asa_id": nfd.get('asaID'),
+            "state": nfd.get('state', ''),
+            "expired": nfd.get('expired', False),
+            "time_expires": nfd.get('timeExpires', ''),
+            "category": nfd.get('category', ''),
+            "sale_type": nfd.get('saleType', ''),
+            "meta_tags": nfd.get('metaTags', []),
+            "properties": nfd.get('properties', {}),
+            "avatar": nfd.get('properties', {}).get('userDefined', {}).get('avatar', '')
+        }
+        
+    except requests.RequestException as e:
+        logging.error(f"NFD request failed: {e}")
+        return {"error": f"Network error: {str(e)}"}
+    except Exception as e:
+        logging.error(f"NFD lookup failed: {e}")
         return {"error": str(e)}
 
 # ----------------- Run MCP -----------------
