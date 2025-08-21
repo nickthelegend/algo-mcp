@@ -108,6 +108,43 @@ Get account address from private key (debug tool).
 **Parameters:**
 - `private_key` (string): Account's private key
 
+### 8. `asset_freeze`
+Freeze or unfreeze an asset for a specific account.
+
+**Parameters:**
+- `private_key` (string): Freeze manager's private key
+- `asset_id` (int): Asset ID to freeze/unfreeze
+- `target_address` (string): Address to freeze/unfreeze
+- `freeze_state` (bool): true to freeze, false to unfreeze
+
+### 9. `asset_destroy`
+Destroy an asset (must be done by asset manager).
+
+**Parameters:**
+- `private_key` (string): Asset manager's private key
+- `asset_id` (int): Asset ID to destroy
+
+### 10. `asset_modify`
+Modify asset configuration parameters.
+
+**Parameters:**
+- `private_key` (string): Asset manager's private key
+- `asset_id` (int): Asset ID to modify
+- `manager` (string, optional): New manager address
+- `reserve` (string, optional): New reserve address
+- `freeze` (string, optional): New freeze address
+- `clawback` (string, optional): New clawback address
+
+### 11. `asset_clawback`
+Clawback assets from an account (must be done by clawback address).
+
+**Parameters:**
+- `private_key` (string): Clawback manager's private key
+- `asset_id` (int): Asset ID to clawback
+- `target_address` (string): Address to clawback from
+- `receiver` (string): Address to send clawed back assets to
+- `amount` (int): Amount to clawback
+
 ## Getting Started
 
 1. **Get Testnet ALGOs**: Visit [Algorand Testnet Dispenser](https://dispenser.testnet.aws.algodev.network/) to fund your account
@@ -145,6 +182,25 @@ All tools include comprehensive error handling and logging:
 - Only use testnet for development
 - Validate all addresses before transactions
 - Keep private keys secure and never commit them to version control
+
+## Resources
+
+The server provides several resources for querying blockchain data:
+
+### Account Resource
+`algorand://account/{address}` - Get account information including balance, assets, and apps
+
+### Asset Resource
+`algorand://asset/{asset_id}` - Get asset information including metadata and configuration
+
+### Application Resource
+`algorand://app/{app_id}` - Get application information including global state and schemas
+
+### Transaction Resource
+`algorand://transaction/{txid}` - Get transaction status and details
+
+### Network Status Resource
+`algorand://network/status` - Get current network status and round information
 
 ## Logging
 
