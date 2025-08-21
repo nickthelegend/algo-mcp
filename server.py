@@ -7,26 +7,39 @@ from algosdk.transaction import (
 from algosdk.v2client.algod import AlgodClient
 from typing import List, Optional
 import os
+import logging
+from algosdk.v2client import algod
+logging.basicConfig(level=logging.DEBUG)
 
 # ----------------- MCP Server -----------------
 mcp = FastMCP("jntu-mcp")
 
-ALGOD_URL = "https://testnet-api.algonode.cloud/"
-ALGOD_TOKEN = ""
-algod_client = AlgodClient(ALGOD_TOKEN, ALGOD_URL)
+algod_token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+algod_address = 'https://testnet-api.algonode.cloud:443'
+headers = {'X-API-Key': algod_token}
+algod_client = algod.AlgodClient(algod_token, algod_address, headers)
 
 
 def get_account(private_key: str):
     """Convert private key to usable account tuple (private, address)."""
-    addr = account.address_from_private_key(private_key)
-    return private_key, addr
+    try:
+        addr = account.address_from_private_key(private_key)
+        logging.info(f"Generated address from private key: {addr}")
+        return private_key, addr
+    except Exception as e:
+        logging.error(f"Failed to generate address: {e}")
+        raise
 
 
 def submit_txn(signed_txn):
     """Send txn and wait for confirmation"""
-    txid = algod_client.send_transaction(signed_txn)
-    result = algod_client.pending_transaction_info(txid)
-    return {"txid": txid, "confirmed-round": result.get("confirmed-round")}
+    try:
+        txid = algod_client.send_transaction(signed_txn)
+        # Wait for confirmation
+        confirmed_txn = algod_client.pending_transaction_info(txid)
+        return {"txid": txid, "confirmed-round": confirmed_txn.get("confirmed-round")}
+    except Exception as e:
+        return {"error": f"Transaction failed: {str(e)}"}
 
 
 # ----------------- MCP Tools -----------------
@@ -44,13 +57,59 @@ def create_asset(private_key: str, asset_name: str, unit_name: str, total: int, 
 
 
 @mcp.tool()
-def payment(private_key: str, receiver: str, amount: int):
-    priv, sender = get_account(private_key)
-    sp = algod_client.suggested_params()
-    txn = PaymentTxn(sender=sender, sp=sp, receiver=receiver, amt=amount)
-    signed = txn.sign(priv)
-    return submit_txn(signed)
+def get_account_info(private_key: str):
+    """Debug tool to check account info"""
+    try:
+        priv, sender = get_account(private_key)
+        # account_info = algod_client.account_info(sender)
+        return {"address": sender}
+    except Exception as e:
+        return {"error": str(e)}
 
+@mcp.tool()
+def payment(private_key: str, receiver: str, amount: int):
+    try:
+        logging.info(f"Starting payment: amount={amount}, receiver={receiver[:10]}...")
+        
+        priv, sender = get_account(private_key)
+        logging.info(f"Sender address: {sender}")
+        
+        if len(receiver) != 58:
+            return {"error": "Invalid receiver address length"}
+        
+        try:
+            sp = algod_client.suggested_params()
+            logging.info(f"Got suggested params: fee={sp.fee}, first_valid={sp.first}")
+        except Exception as e:
+            logging.error(f"Failed to get suggested params: {e}")
+            return {"error": f"Suggested params failed: {str(e)}"}
+        
+        try:
+            txn = PaymentTxn(sender=sender, sp=sp, receiver=receiver, amt=amount)
+            logging.info("Created payment transaction")
+        except Exception as e:
+            logging.error(f"Failed to create transaction: {e}")
+            return {"error": f"Transaction creation failed: {str(e)}"}
+        
+        try:
+            signed = txn.sign(priv)
+            logging.info("Signed transaction")
+        except Exception as e:
+            logging.error(f"Failed to sign transaction: {e}")
+            return {"error": f"Transaction signing failed: {str(e)}"}
+        
+        try:
+            txid = algod_client.send_transaction(signed)
+            logging.info(f"Transaction sent: {txid}")
+            return {"txid": txid, "status": "sent"}
+        except Exception as e:
+            logging.error(f"Failed to send transaction: {e}")
+            return {"error": f"Transaction send failed: {str(e)}"}
+        
+    except Exception as e:
+        logging.error(f"General payment error: {e}")
+        return {"error": f"Payment failed: {str(e)}"}
+# 
 
 @mcp.tool()
 def asset_transfer(private_key: str, receiver: str, asset_id: int, amount: int):
